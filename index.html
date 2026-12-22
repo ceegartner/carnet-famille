@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Carnet de famille</title>
+<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#faf5eb;color:#40281e;text-align:center;font:18px/1.5 Georgia,serif}main{max-width:23em;padding:2em}h1{font:italic 42px Georgia;color:#942e25;margin:.4em 0}span{font-size:38px;color:#942e25}p{margin:auto}</style>
+<main><span>♥</span><h1>Carnet de famille</h1><p role="status">Pour ouvrir ce carnet, utilise le lien complet envoyé par ta famille.</p></main>
+<script>
+(async()=>{
+ const status=document.querySelector('p'), fragment=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(fragment))return;
+ status.textContent='Ouverture du carnet…';
+ try{
+ const bytes=Uint8Array.from(atob(fragment.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+ window.ouvrir=async name=>{
+ const res=await fetch(name+'.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!res.ok)throw Error();
+ const data=new Uint8Array(await res.arrayBuffer());
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:new TextEncoder().encode(name)},key,data.subarray(12));
+ };
+ const html=new TextDecoder().decode(await ouvrir('a'));
+ document.open();document.write(html);document.close();
+ }catch{status.textContent='Impossible d’ouvrir le carnet. Vérifie ta connexion et le lien complet.'}
+})();
+</script></html>
